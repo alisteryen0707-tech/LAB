@@ -281,7 +281,7 @@
           <div class="pt-3 mt-3 border-t border-blue-200/80 space-y-2">
             <label id="lblSheetApiUrl" class="block text-xs font-semibold text-emerald-900">🔄 Google 試算表同步 API 網址（完成簽到自動帶入當日會議）</label>
             <div class="flex flex-col sm:flex-row gap-2">
-              <input id="inputSheetApiUrl" type="url" oninput="app.saveSheetApiUrl()" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <input id="inputSheetApiUrl" type="url" oninput="app.saveSheetApiUrl()" value="https://script.google.com/macros/s/AKfycby-e4JcKNpv_I07VTp_uVeH7oJ401EFS7zvsyGMyyPfevuVuZScQriKTlyVF7n_BcMv2Q/exec" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
               <button onclick="app.syncFromGoogleSheet()" id="btnSyncSheet" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-lg shadow-sm transition-colors whitespace-nowrap">
                 一鍵同步今日簽到
               </button>
@@ -422,6 +422,7 @@
       currentMeetingId: null,
       draftMeeting: null,
       defaultGoogleFormUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSdHgi6dzWpt0VAgqgATBDMhmI51lGcIivcJdMNE83-USL6W8w/viewform',
+      defaultSheetApiUrl: 'https://script.google.com/macros/s/AKfycby-e4JcKNpv_I07VTp_uVeH7oJ401EFS7zvsyGMyyPfevuVuZScQriKTlyVF7n_BcMv2Q/exec',
 
       i18n: {
         zh: {
@@ -923,7 +924,7 @@
         document.getElementById('inputDecisions').value = this.draftMeeting.decisions || '';
         document.getElementById('inputGoogleFormUrl').value = this.draftMeeting.googleFormUrl;
         const apiInp = document.getElementById('inputSheetApiUrl');
-        if (apiInp) apiInp.value = localStorage.getItem('lab_ieet_sheet_api_url') || '';
+        if (apiInp) apiInp.value = localStorage.getItem('lab_ieet_sheet_api_url') || this.defaultSheetApiUrl;
 
         this.renderSoCheckboxes();
         this.renderTodos();
@@ -1038,7 +1039,7 @@
       },
 
       async syncFromGoogleSheet() {
-        const apiUrl = (localStorage.getItem('lab_ieet_sheet_api_url') || '').trim();
+        const apiUrl = (localStorage.getItem('lab_ieet_sheet_api_url') || this.defaultSheetApiUrl || '').trim();
         if (!apiUrl) {
           this.showToast(this.t('toastNeedSheetApi'), 'error');
           return;
