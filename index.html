@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>實驗室會議紀錄與簽到管理系統 | Lab Meeting & IEET System</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- QRCode.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+
+    /* 節日飄落特效 */
+    #festivalLayer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 40;
+    }
+    .festival-particle {
+      position: absolute;
+      top: -40px;
+      animation: fall linear infinite;
+      opacity: 0.85;
+      user-select: none;
+    }
+    @keyframes fall {
+      0% { transform: translateY(-40px) rotate(0deg); }
+      100% { transform: translateY(110vh) rotate(360deg); }
+    }
+
+    /* Toast 動畫 */
+    @keyframes slideIn {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .toast-enter {
+      animation: slideIn 0.25s ease-out forwards;
+    }
+
+    /* A4 列印優化 */
+    @media print {
+      body {
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #printReportView {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      .page-break-inside-avoid {
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- 節日飄落特效圖層（列印時隱藏） -->
+  <div id="festivalLayer" class="no-print"></div>
+
+  <!-- 頂部導覽列 -->
+  <header id="appHeader" class="bg-slate-900 text-white shadow-md sticky top-0 z-30 no-print transition-colors duration-300">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="app.showDashboard()">
+        <div class="w-9 h-9 rounded-lg bg-white/15 flex items-center justify-center text-lg">🎓</div>
+        <div>
+          <h1 id="navTitle" class="text-sm sm:text-base font-bold leading-tight">實驗室會議紀錄與簽到系統</h1>
+          <p id="navSubtitle" class="text-[11px] text-white/80">IEET 工程認證查核專用</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- 節日主題切換 -->
+        <select id="festivalSelect" onchange="app.changeFestival(this.value)" class="bg-white/15 hover:bg-white/25 text-white text-xs rounded-lg px-2.5 py-1.5 border border-white/20 focus:outline-none cursor-pointer">
+          <option value="auto" class="text-slate-900">🎉 自動節日</option>
+          <option value="none" class="text-slate-900">🎓 標準學術風</option>
+          <option value="christmas" class="text-slate-900">🎄 聖誕節</option>
+          <option value="newyear" class="text-slate-900">🎆 跨年元旦</option>
+          <option value="cny" class="text-slate-900">🧧 農曆春節</option>
+          <option value="lantern" class="text-slate-900">🏮 元宵節</option>
+          <option value="dragonboat" class="text-slate-900">🐉 端午節</option>
+          <option value="qixi" class="text-slate-900">💕 七夕情人節</option>
+          <option value="moon" class="text-slate-900">🥮 中秋節</option>
+          <option value="national" class="text-slate-900">🇹🇼 雙十國慶</option>
+          <option value="halloween" class="text-slate-900">🎃 萬聖節</option>
+        </select>
+
+        <!-- 中英文切換 -->
+        <div class="inline-flex rounded-lg bg-white/15 p-0.5 border border-white/20 text-xs font-semibold">
+          <button id="btnLangZh" onclick="app.setLang('zh')" class="px-2.5 py-1 rounded-md transition-colors">中文</button>
+          <button id="btnLangEn" onclick="app.setLang('en')" class="px-2.5 py-1 rounded-md transition-colors">EN</button>
+        </div>
+
+        <!-- 備份與還原 -->
+        <button onclick="app.exportJson()" id="btnExportJson" class="hidden sm:inline-flex items-center gap-1 bg-white/15 hover:bg-white/25 text-xs font-medium px-3 py-1.5 rounded-lg border border-white/20 transition-colors">
+          備份 JSON
+        </button>
+        <label class="hidden sm:inline-flex items-center gap-1 bg-white/15 hover:bg-white/25 text-xs font-medium px-3 py-1.5 rounded-lg border border-white/20 cursor-pointer transition-colors">
+          <span id="btnImportJsonLabel">還原 JSON</span>
+          <input type="file" accept=".json" onchange="app.importJson(event)" class="hidden" />
+        </label>
+      </div>
+    </div>
+
+    <!-- 節日問候橫幅 -->
+    <div id="festivalBanner" class="hidden bg-black/20 text-center text-xs py-1.5 px-4 font-medium tracking-wide border-t border-white/10"></div>
+  </header>
+
+  <!-- 主內容區 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 no-print">
+    <!-- ==================== 總覽儀表板 ==================== -->
+    <section id="dashboardView" class="space-y-6">
+      <!-- 統計卡片 -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+          <p id="statTotalMeetingsLbl" class="text-xs font-medium text-slate-500">累計會議場次</p>
+          <p id="statTotalMeetings" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+          <p id="statTotalAttendeesLbl" class="text-xs font-medium text-slate-500">累計簽到人次</p>
+          <p id="statTotalAttendees" class="text-2xl font-bold text-blue-600 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+          <p id="statTotalPhotosLbl" class="text-xs font-medium text-slate-500">佐證照片數量</p>
+          <p id="statTotalPhotos" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+          <p id="statTotalFilesLbl" class="text-xs font-medium text-slate-500">上傳附件總數</p>
+          <p id="statTotalFiles" class="text-2xl font-bold text-amber-600 mt-1">0</p>
+        </div>
+      </div>
+
+      <!-- 搜尋與操作列 -->
+      <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+        <div class="flex-1 flex flex-col sm:flex-row gap-2">
+          <input id="searchInput" type="text" oninput="app.renderDashboard()" placeholder="搜尋會議標題、主持人、摘要..." class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <select id="filterCategory" onchange="app.renderDashboard()" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="all">全部分類</option>
+            <option value="weekly">例行進度會議</option>
+            <option value="thesis">論文與專題討論</option>
+            <option value="ieet">IEET 認證籌備</option>
+            <option value="other">其他</option>
+          </select>
+        </div>
+        <button onclick="app.createNewMeeting()" id="btnNewMeeting" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-lg shadow-sm transition-colors whitespace-nowrap">
+          + 新增會議紀錄
+        </button>
+      </div>
+
+      <!-- 會議列表 -->
+      <div id="meetingList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ==================== 會議編輯畫面 ==================== -->
+    <section id="editorView" class="hidden space-y-5">
+      <!-- 頂部工具列 -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+        <div class="flex items-center gap-3">
+          <button onclick="app.showDashboard()" id="btnBack" class="text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors">
+            ← 返回列表
+          </button>
+          <h2 id="editorHeading" class="text-base sm:text-lg font-bold text-slate-900">編輯會議紀錄</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="app.openPrintReport()" id="btnPrintReport" class="bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-lg transition-colors">
+            匯出 / 列印 A4 報表
+          </button>
+          <button onclick="app.deleteCurrentMeeting()" id="btnDeleteMeeting" class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs sm:text-sm font-medium px-3.5 py-2 rounded-lg border border-rose-200 transition-colors">
+            刪除紀錄
+          </button>
+          <button onclick="app.saveCurrentMeeting()" id="btnSaveMeeting" class="bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-lg shadow-sm transition-colors">
+            儲存變更
+          </button>
+        </div>
+      </div>
+
+      <!-- 分頁切換 -->
+      <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-2">
+        <button onclick="app.switchTab('summary')" id="tabBtnSummary" class="px-4 py-2 rounded-lg text-sm font-semibold transition-colors bg-blue-600 text-white">會議摘要與 IEET</button>
+        <button onclick="app.switchTab('attendance')" id="tabBtnAttendance" class="px-4 py-2 rounded-lg text-sm font-semibold transition-colors bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">與會簽到表</button>
+        <button onclick="app.switchTab('photos')" id="tabBtnPhotos" class="px-4 py-2 rounded-lg text-sm font-semibold transition-colors bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">佐證照片</button>
+        <button onclick="app.switchTab('attachments')" id="tabBtnAttachments" class="px-4 py-2 rounded-lg text-sm font-semibold transition-colors bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">附件管理</button>
+      </div>
+
+      <!-- 分頁 1：會議摘要與 IEET -->
+      <div id="tabSummary" class="bg-white rounded-xl p-5 shadow-sm border border-slate-200 space-y-5">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="md:col-span-2">
+            <label id="lblTitle" class="block text-xs font-semibold text-slate-600 mb-1">會議標題</label>
+            <input id="inputTitle" type="text" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label id="lblDate" class="block text-xs font-semibold text-slate-600 mb-1">會議日期</label>
+            <input id="inputDate" type="date" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label id="lblCategory" class="block text-xs font-semibold text-slate-600 mb-1">會議類別</label>
+            <select id="inputCategory" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="weekly">例行進度會議</option>
+              <option value="thesis">論文與專題討論</option>
+              <option value="ieet">IEET 認證籌備</option>
+              <option value="other">其他</option>
+            </select>
+          </div>
+          <div>
+            <label id="lblTime" class="block text-xs font-semibold text-slate-600 mb-1">時間</label>
+            <input id="inputTime" type="text" placeholder="14:00 - 16:00" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label id="lblLocation" class="block text-xs font-semibold text-slate-600 mb-1">地點</label>
+            <input id="inputLocation" type="text" placeholder="工學大樓 E305" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="md:col-span-2">
+            <label id="lblHost" class="block text-xs font-semibold text-slate-600 mb-1">主持人 / 指導教授</label>
+            <input id="inputHost" type="text" placeholder="陳大明 教授" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <!-- IEET 核心能力標籤 -->
+        <div>
+          <label id="lblSoTags" class="block text-xs font-semibold text-slate-600 mb-2">對應 IEET 核心能力指標 (SO1–SO8)</label>
+          <div id="soCheckboxGroup" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2"></div>
+        </div>
+
+        <!-- 會議摘要與決議 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div>
+            <label id="lblSummary" class="block text-xs font-semibold text-slate-600 mb-1">會議摘要紀錄</label>
+            <textarea id="inputSummary" rows="5" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          </div>
+          <div>
+            <label id="lblDecisions" class="block text-xs font-semibold text-slate-600 mb-1">重要決議事項</label>
+            <textarea id="inputDecisions" rows="5" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          </div>
+        </div>
+
+        <!-- 待辦事項 -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label id="lblTodos" class="block text-xs font-semibold text-slate-600">追蹤待辦事項</label>
+          </div>
+          <div class="flex gap-2 mb-3">
+            <input id="inputNewTodo" type="text" placeholder="輸入待辦事項內容..." class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <button onclick="app.addTodo()" id="btnAddTodo" class="bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-medium px-4 py-2 rounded-lg whitespace-nowrap">新增待辦</button>
+          </div>
+          <div id="todoList" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- 分頁 2：與會簽到表 (Google Form QR Code) -->
+      <div id="tabAttendance" class="hidden bg-white rounded-xl p-5 shadow-sm border border-slate-200 space-y-5">
+        <!-- Google Form QR Code 設定區 -->
+        <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-4 space-y-2">
+          <label id="lblGoogleFormUrl" class="block text-xs font-semibold text-blue-900">Google Form 簽到表單連結</label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="inputGoogleFormUrl" type="url" oninput="app.syncGoogleFormUrl()" value="https://docs.google.com/forms/d/e/1FAIpQLSdHgi6dzWpt0VAgqgATBDMhmI51lGcIivcJdMNE83-USL6W8w/viewform" placeholder="https://docs.google.com/forms/d/e/..." class="flex-1 rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <button onclick="app.openQrModal()" id="lblMobileQr" class="bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-medium px-4 py-2 rounded-lg shadow-sm transition-colors whitespace-nowrap">
+              產生 Google Form QR Code
+            </button>
+          </div>
+          <p id="lblGoogleFormHint" class="text-[11px] text-blue-700">與會者掃描 QR Code 後將直接前往 Google Form 完成簽到。</p>
+        </div>
+
+        <!-- 手動補登簽到 -->
+        <div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-end bg-slate-50 border border-slate-200 rounded-xl p-4">
+          <div class="flex-1">
+            <label id="lblAttName" class="block text-xs font-semibold text-slate-600 mb-1">姓名</label>
+            <input id="inputAttName" type="text" placeholder="王小明 / John Doe" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="sm:w-36">
+            <label id="lblAttRole" class="block text-xs font-semibold text-slate-600 mb-1">身份</label>
+            <select id="inputAttRole" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="master">碩士生</option>
+              <option value="phd">博士生</option>
+              <option value="undergrad">專題生</option>
+              <option value="professor">教授</option>
+              <option value="ra">研究助理</option>
+            </select>
+          </div>
+          <div class="sm:w-32">
+            <label id="lblAttStatus" class="block text-xs font-semibold text-slate-600 mb-1">出席狀態</label>
+            <select id="inputAttStatus" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="present">出席</option>
+              <option value="late">遲到</option>
+              <option value="excused">請假</option>
+            </select>
+          </div>
+          <button onclick="app.addAttendee()" id="btnAddAttendee" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg whitespace-nowrap">
+            + 手動登記
+          </button>
+        </div>
+
+        <!-- 簽到列表 -->
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3">#</th>
+                <th id="thName" class="px-4 py-3">姓名</th>
+                <th id="thRole" class="px-4 py-3">身份</th>
+                <th id="thStatus" class="px-4 py-3">出席狀態</th>
+                <th id="thTime" class="px-4 py-3">登記時間</th>
+                <th class="px-4 py-3 text-right"></th>
+              </tr>
+            </thead>
+            <tbody id="attendanceTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 分頁 3：佐證照片 -->
+      <div id="tabPhotos" class="hidden bg-white rounded-xl p-5 shadow-sm border border-slate-200 space-y-5">
+        <label class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-blue-500 bg-slate-50 rounded-xl p-8 cursor-pointer transition-colors">
+          <span class="text-3xl mb-2">📷</span>
+          <span id="lblPhotoDropTitle" class="text-sm font-semibold text-slate-700">點擊或拖曳上傳會議佐證照片</span>
+          <span id="lblPhotoDropHint" class="text-xs text-slate-500 mt-1">自動壓縮優化儲存空間，支援 JPG / PNG / WebP</span>
+          <input type="file" accept="image/*" multiple onchange="app.handlePhotoUpload(event)" class="hidden" />
+        </label>
+        <div id="photoGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- 分頁 4：附件管理 -->
+      <div id="tabAttachments" class="hidden bg-white rounded-xl p-5 shadow-sm border border-slate-200 space-y-5">
+        <label class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-blue-500 bg-slate-50 rounded-xl p-8 cursor-pointer transition-colors">
+          <span class="text-3xl mb-2">📎</span>
+          <span id="lblFileDropTitle" class="text-sm font-semibold text-slate-700">點擊或拖曳上傳會議簡報或附件</span>
+          <span id="lblFileDropHint" class="text-xs text-slate-500 mt-1">支援 PDF / PPT / Word / Excel / ZIP（單檔建議上限 1.5 MB）</span>
+          <input type="file" multiple onchange="app.handleAttachmentUpload(event)" class="hidden" />
+        </label>
+        <div id="attachmentList" class="space-y-2"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== A4 列印預覽報表 ==================== -->
+  <section id="printReportView" class="hidden max-w-4xl mx-auto bg-white my-6 p-8 rounded-xl shadow-lg border border-slate-200">
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-6 border-b border-slate-200 no-print">
+      <button onclick="app.closePrintReport()" id="btnPrintBack" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium px-3.5 py-1.5 rounded-lg">
+        ← 返回編輯
+      </button>
+      <div class="flex items-center gap-2">
+        <div class="inline-flex rounded-lg bg-slate-100 p-0.5 text-xs font-semibold">
+          <button onclick="app.setLang('zh')" class="px-2.5 py-1 rounded-md" id="printLangZh">中文</button>
+          <button onclick="app.setLang('en')" class="px-2.5 py-1 rounded-md" id="printLangEn">EN</button>
+        </div>
+        <button onclick="window.print()" id="btnDoPrint" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-1.5 rounded-lg">
+          列印 / 另存 PDF
+        </button>
+      </div>
+    </div>
+    <div id="printReportContent"></div>
+  </section>
+
+  <!-- ==================== Google Form QR Code 視窗 ==================== -->
+  <div id="qrModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <h3 id="qrModalTitle" class="text-lg font-bold text-slate-900">Google Form 簽到 QR Code</h3>
+          <p id="qrModalSubtitle" class="text-xs text-slate-500 mt-0.5">請與會者使用手機相機掃描完成簽到</p>
+        </div>
+        <button onclick="app.closeQrModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+      </div>
+      <div id="qrMeetingMeta" class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-700"></div>
+      <div class="flex justify-center py-3 bg-white border border-slate-200 rounded-xl">
+        <div id="qrCanvasContainer"></div>
+      </div>
+      <div class="space-y-2">
+        <div class="flex gap-2">
+          <input id="mobileSignUrlInput" type="text" readonly class="flex-1 text-xs rounded-lg border border-slate-300 bg-slate-50 px-3 py-2" />
+          <button onclick="app.copyQrUrl()" id="btnCopyQrUrl" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium px-3 py-2 rounded-lg whitespace-nowrap">複製連結</button>
+        </div>
+        <a id="btnOpenGoogleForm" href="#" target="_blank" rel="noopener noreferrer" class="block w-full text-center bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold py-2 rounded-lg transition-colors">
+          直接開啟 Google 表單
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 圖片燈箱 -->
+  <div id="lightboxModal" class="hidden fixed inset-0 bg-slate-900/85 z-50 flex items-center justify-center p-4 no-print" onclick="app.closeLightbox()">
+    <img id="lightboxImg" src="" alt="" class="max-h-[90vh] max-w-[90vw] rounded-lg shadow-2xl" />
+  </div>
+
+  <!-- Toast 通知容器 -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 space-y-2 no-print"></div>
+
+  <script>
+    const app = {
+      lang: localStorage.getItem('lab_ieet_lang') || 'zh',
+      festivalMode: localStorage.getItem('lab_ieet_festival') || 'auto',
+      meetings: [],
+      currentMeetingId: null,
+      draftMeeting: null,
+      defaultGoogleFormUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSdHgi6dzWpt0VAgqgATBDMhmI51lGcIivcJdMNE83-USL6W8w/viewform',
+
+      i18n: {
+        zh: {
+          navTitle: '實驗室會議紀錄與簽到系統',
+          navSubtitle: 'IEET 工程認證查核專用',
+          btnExportJson: '備份 JSON',
+          btnImportJson: '還原 JSON',
+          statMeetings: '累計會議場次',
+          statAttendees: '累計簽到人次',
+          statPhotos: '佐證照片數量',
+          statFiles: '上傳附件總數',
+          searchPlaceholder: '搜尋會議標題、主持人、摘要...',
+          catAll: '全部分類',
+          catWeekly: '例行進度會議',
+          catThesis: '論文與專題討論',
+          catIeet: 'IEET 認證籌備',
+          catOther: '其他',
+          btnNewMeeting: '+ 新增會議紀錄',
+          btnBack: '← 返回列表',
+          editorHeading: '編輯會議紀錄',
+          btnPrintReport: '匯出 / 列印 A4 報表',
+          btnDeleteMeeting: '刪除紀錄',
+          btnSaveMeeting: '儲存變更',
+          tabSummary: '會議摘要與 IEET',
+          tabAttendance: '與會簽到表',
+          tabPhotos: '佐證照片',
+          tabAttachments: '附件管理',
+          lblTitle: '會議標題',
+          lblDate: '會議日期',
+          lblCategory: '會議類別',
+          lblTime: '時間',
+          lblLocation: '地點',
+          lblHost: '主持人 / 指導教授',
+          lblSoTags: '對應 IEET 核心能力指標 (SO1–SO8)',
+          lblSummary: '會議摘要紀錄',
+          lblDecisions: '重要決議事項',
+          lblTodos: '追蹤待辦事項',
+          btnAddTodo: '新增待辦',
+          lblGoogleFormUrl: 'Google Form 簽到表單連結',
+          lblMobileQr: '產生 Google Form QR Code',
+          lblGoogleFormHint: '與會者掃描 QR Code 後將直接前往 Google Form 完成簽到。',
+          lblAttName: '姓名',
+          lblAttRole: '身份',
+          lblAttStatus: '出席狀態',
+          btnAddAttendee: '+ 手動登記',
+          thName: '姓名',
+          thRole: '身份',
+          thStatus: '出席狀態',
+          thTime: '登記時間',
+          lblPhotoDropTitle: '點擊或拖曳上傳會議佐證照片',
+          lblPhotoDropHint: '自動壓縮優化儲存空間，支援 JPG / PNG / WebP',
+          lblFileDropTitle: '點擊或拖曳上傳會議簡報或附件',
+          lblFileDropHint: '支援 PDF / PPT / Word / Excel / ZIP（單檔建議上限 1.5 MB）',
+          btnPrintBack: '← 返回編輯',
+          btnDoPrint: '列印 / 另存 PDF',
+          qrModalTitle: 'Google Form 簽到 QR Code',
+          qrModalSubtitle: '請與會者使用手機相機掃描完成簽到',
+          btnCopyQrUrl: '複製連結',
+          btnOpenGoogleForm: '直接開啟 Google 表單',
+          toastSaved: '會議紀錄已儲存',
+          toastDeleted: '會議紀錄已刪除',
+          toastCopied: '已複製連結',
+          toastNeedFormUrl: '請先填入有效的 Google Form 簽到網址',
+          toastNeedName: '請輸入與會者姓名',
+          toastPhotoAdded: '已新增佐證照片',
+          toastFileAdded: '已新增附件',
+          toastFileTooLarge: '檔案超過 1.5 MB 上限',
+          toastImported: '已成功還原 JSON 備份',
+          toastImportErr: 'JSON 檔案格式錯誤',
+          roleMap: { master: '碩士生', phd: '博士生', undergrad: '專題生', professor: '教授', ra: '研究助理' },
+          statusMap: { present: '出席', late: '遲到', excused: '請假' },
+          soList: [
+            { id: 'SO1', label: 'SO1 數學、科學及工程知識' },
+            { id: 'SO2', label: 'SO2 設計與執行實驗能力' },
+            { id: 'SO3', label: 'SO3 工程工具與軟體應用' },
+            { id: 'SO4', label: 'SO4 設計工程系統與元件' },
+            { id: 'SO5', label: 'SO5 專案管理與團隊合作' },
+            { id: 'SO6', label: 'SO6 發掘、分析及處理問題' },
+            { id: 'SO7', label: 'SO7 認識時事與終身學習' },
+            { id: 'SO8', label: 'SO8 理解專業倫理與社會責任' }
+          ],
+          reportTitle: '實驗室會議紀錄暨簽到表 (IEET 工程認證)',
+          reportPhotos: '會議佐證照片',
+          reportAttachments: '附件清單'
+        },
+        en: {
+          navTitle: 'Lab Meeting & Attendance System',
+          navSubtitle: 'IEET Accreditation Management',
+          btnExportJson: 'Backup JSON',
+          btnImportJson: 'Restore JSON',
+          statMeetings: 'Total Meetings',
+          statAttendees: 'Total Check-ins',
+          statPhotos: 'Evidence Photos',
+          statFiles: 'Attachments',
+          searchPlaceholder: 'Search title, host, summary...',
+          catAll: 'All Categories',
+          catWeekly: 'Weekly Progress',
+          catThesis: 'Thesis / Project',
+          catIeet: 'IEET Preparation',
+          catOther: 'Other',
+          btnNewMeeting: '+ New Meeting',
+          btnBack: '← Back to List',
+          editorHeading: 'Edit Meeting Record',
+          btnPrintReport: 'Export / Print A4 PDF',
+          btnDeleteMeeting: 'Delete',
+          btnSaveMeeting: 'Save Changes',
+          tabSummary: 'Summary & IEET',
+          tabAttendance: 'Attendance',
+          tabPhotos: 'Evidence Photos',
+          tabAttachments: 'Attachments',
+          lblTitle: 'Meeting Title',
+          lblDate: 'Date',
+          lblCategory: 'Category',
+          lblTime: 'Time',
+          lblLocation: 'Location',
+          lblHost: 'Host / Advisor',
+          lblSoTags: 'IEET Student Outcomes (SO1–SO8)',
+          lblSummary: 'Meeting Summary',
+          lblDecisions: 'Key Decisions',
+          lblTodos: 'Action Items',
+          btnAddTodo: 'Add Item',
+          lblGoogleFormUrl: 'Google Form Check-in URL',
+          lblMobileQr: 'Generate Google Form QR Code',
+          lblGoogleFormHint: 'Attendees scan the QR code to check in directly via Google Form.',
+          lblAttName: 'Full Name',
+          lblAttRole: 'Role',
+          lblAttStatus: 'Status',
+          btnAddAttendee: '+ Manual Entry',
+          thName: 'Name',
+          thRole: 'Role',
+          thStatus: 'Status',
+          thTime: 'Time',
+          lblPhotoDropTitle: 'Click or drag to upload evidence photos',
+          lblPhotoDropHint: 'Auto-compressed for storage (JPG / PNG / WebP)',
+          lblFileDropTitle: 'Click or drag to upload slides or files',
+          lblFileDropHint: 'PDF / PPT / Word / Excel / ZIP (Max 1.5 MB per file)',
+          btnPrintBack: '← Back to Editor',
+          btnDoPrint: 'Print / Save PDF',
+          qrModalTitle: 'Google Form Check-in QR Code',
+          qrModalSubtitle: 'Scan with mobile camera to check in',
+          btnCopyQrUrl: 'Copy URL',
+          btnOpenGoogleForm: 'Open Google Form',
+          toastSaved: 'Meeting record saved',
+          toastDeleted: 'Meeting record deleted',
+          toastCopied: 'URL copied to clipboard',
+          toastNeedFormUrl: 'Please enter a valid Google Form URL',
+          toastNeedName: 'Please enter attendee name',
+          toastPhotoAdded: 'Photo uploaded',
+          toastFileAdded: 'Attachment uploaded',
+          toastFileTooLarge: 'File exceeds 1.5 MB limit',
+          toastImported: 'JSON backup restored',
+          toastImportErr: 'Invalid JSON file',
+          roleMap: { master: 'Master Student', phd: 'Ph.D. Student', undergrad: 'Undergraduate', professor: 'Professor', ra: 'Research Assistant' },
+          statusMap: { present: 'Present', late: 'Late', excused: 'Excused' },
+          soList: [
+            { id: 'SO1', label: 'SO1 Math, Science & Engineering' },
+            { id: 'SO2', label: 'SO2 Design & Conduct Experiments' },
+            { id: 'SO3', label: 'SO3 Engineering Tools & Software' },
+            { id: 'SO4', label: 'SO4 Design Systems & Components' },
+            { id: 'SO5', label: 'SO5 Project Mgmt & Teamwork' },
+            { id: 'SO6', label: 'SO6 Problem Identification & Solving' },
+            { id: 'SO7', label: 'SO7 Contemporary Issues & Learning' },
+            { id: 'SO8', label: 'SO8 Ethics & Social Responsibility' }
+          ],
+          reportTitle: 'Lab Meeting Minutes & Attendance (IEET)',
+          reportPhotos: 'Evidence Photos',
+          reportAttachments: 'Attachments'
+        }
+      },
+
+      t(key) {
+        return (this.i18n[this.lang] && this.i18n[this.lang][key]) || key;
+      },
+
+      init() {
+        this.loadData();
+        const fSelect = document.getElementById('festivalSelect');
+        if (fSelect) fSelect.value = this.festivalMode;
+        this.applyFestivalTheme();
+        this.applyLanguage();
+        this.showDashboard();
+      },
+
+      loadData() {
+        try {
+          const raw = localStorage.getItem('lab_ieet_meetings_v2');
+          if (raw) {
+            this.meetings = JSON.parse(raw);
+          } else {
+            this.meetings = [
+              {
+                id: 'm-' + Date.now(),
+                title: '2026 冬季進度報告暨 IEET 佐證檢視 / Winter Progress & IEET Review',
+                date: '2026-12-25',
+                time: '14:00 - 16:00',
+                location: '工學大樓 E305 / Eng. Bldg E305',
+                host: '陳大明 教授 / Prof. David Chen',
+                category: 'ieet',
+                soTags: ['SO1', 'SO2', 'SO5'],
+                summary: '1. 檢視各組本學期實驗數據與專題進度。\n2. 確認 IEET 認證所需之會議紀錄、佐證照片及簽到表單格式。\n3. 討論外籍生雙語報告安排。',
+                decisions: '1. 所有例行會議統一使用 Google Form QR Code 進行簽到。\n2. 每場會議須至少上傳 2 張現場討論照片作為佐證。',
+                todos: [
+                  { id: 't1', text: '彙整本學期所有會議 PDF 報表 / Compile semester PDF reports', done: false }
+                ],
+                googleFormUrl: this.defaultGoogleFormUrl,
+                attendees: [
+                  { id: 'a1', name: '王小明 (Wang, Xiao-Ming)', role: 'master', status: 'present', time: '13:58' },
+                  { id: 'a2', name: 'John Doe', role: 'phd', status: 'present', time: '14:01' }
+                ],
+                photos: [],
+                attachments: []
+              }
+            ];
+            this.saveData();
+          }
+        } catch (e) {
+          this.meetings = [];
+        }
+      },
+
+      saveData() {
+        try {
+          localStorage.setItem('lab_ieet_meetings_v2', JSON.stringify(this.meetings));
+        } catch (e) {
+          this.showToast('Storage quota exceeded', 'error');
+        }
+      },
+
+      // ==================== 節日氣氛主題系統 ====================
+      detectFestival() {
+        const d = new Date();
+        const m = d.getMonth() + 1;
+        const day = d.getDate();
+        if (m === 12 && day >= 20 && day <= 27) return 'christmas';
+        if ((m === 12 && day >= 30) || (m === 1 && day <= 3)) return 'newyear';
+        if (m === 1 && day >= 20 || (m === 2 && day <= 15)) return 'cny';
+        if (m === 2 && day > 15 && day <= 28) return 'lantern';
+        if (m === 6 && day >= 1 && day <= 22) return 'dragonboat';
+        if (m === 8 && day >= 1 && day <= 15) return 'qixi';
+        if (m === 9 && day >= 15 && day <= 30) return 'moon';
+        if (m === 10 && day >= 8 && day <= 12) return 'national';
+        if (m === 10 && day >= 25 && day <= 31) return 'halloween';
+        return 'none';
+      },
+
+      changeFestival(mode) {
+        this.festivalMode = mode;
+        localStorage.setItem('lab_ieet_festival', mode);
+        this.applyFestivalTheme();
+      },
+
+      applyFestivalTheme() {
+        const active = this.festivalMode === 'auto' ? this.detectFestival() : this.festivalMode;
+        const header = document.getElementById('appHeader');
+        const banner = document.getElementById('festivalBanner');
+        const layer = document.getElementById('festivalLayer');
+        layer.innerHTML = '';
+
+        const themes = {
+          none: { bg: '#0f172a', zh: '', en: '', icons: [] },
+          christmas: { bg: '#14532d', zh: '🎄 聖誕快樂！祝實驗室全體成員研究順利、平安喜樂', en: '🎄 Merry Christmas! Wishing everyone smooth research and joy.', icons: ['❄️', '❅', '🎄', '✨'] },
+          newyear: { bg: '#1e1b4b', zh: '🎆 新年快樂！迎接全新的一年與研究突破', en: '🎆 Happy New Year! Cheers to new breakthroughs.', icons: ['✨', '🎆', '🎉'] },
+          cny: { bg: '#7f1d1d', zh: '🧧 新春恭喜！祝實驗室論文篇篇中、計畫順利通過', en: '🧧 Happy Lunar New Year! Wishing great success in research.', icons: ['🧧', '🏮', '✨'] },
+          lantern: { bg: '#9a3412', zh: '🏮 元宵節快樂！花好月圓，靈感不斷', en: '🏮 Happy Lantern Festival!', icons: ['🏮', '✨'] },
+          dragonboat: { bg: '#065f46', zh: '🐉 端午安康！研究順心、活力滿滿', en: '🐉 Happy Dragon Boat Festival!', icons: ['🐉', '🍃'] },
+          qixi: { bg: '#831843', zh: '💕 七夕佳節愉快！願大家科研與生活皆美滿', en: '💕 Happy Qixi Festival!', icons: ['💕', '✨'] },
+          moon: { bg: '#1e3a8a', zh: '🥮 中秋節快樂！月圓人團圓，實驗數據都漂亮', en: '🥮 Happy Mid-Autumn Festival!', icons: ['🌕', '✨', '🥮'] },
+          national: { bg: '#1d4ed8', zh: '🇹🇼 雙十國慶快樂！', en: '🇹🇼 Happy National Day!', icons: ['✨', '🎉'] },
+          halloween: { bg: '#4c1d95', zh: '🎃 萬聖節快樂！不給糖就給好數據', en: '🎃 Happy Halloween! Trick or Treat!', icons: ['🎃', '🦇', '✨'] }
+        };
+
+        const th = themes[active] || themes.none;
+        header.style.backgroundColor = th.bg;
+
+        if (th.zh) {
+          banner.classList.remove('hidden');
+          banner.textContent = this.lang === 'zh' ? th.zh : th.en;
+        } else {
+          banner.classList.add('hidden');
+        }
+
+        if (th.icons.length > 0) {
+          for (let i = 0; i < 16; i++) {
+            const p = document.createElement('div');
+            p.className = 'festival-particle';
+            p.textContent = th.icons[i % th.icons.length];
+            p.style.left = Math.random() * 100 + 'vw';
+            p.style.fontSize = (12 + Math.random() * 14) + 'px';
+            p.style.animationDuration = (7 + Math.random() * 8) + 's';
+            p.style.animationDelay = (Math.random() * 5) + 's';
+            layer.appendChild(p);
+          }
+        }
+      },
+
+      // ==================== 雙語切換 ====================
+      setLang(l) {
+        this.lang = l;
+        localStorage.setItem('lab_ieet_lang', l);
+        this.applyLanguage();
+        this.applyFestivalTheme();
+        this.renderDashboard();
+        if (this.draftMeeting) {
+          this.renderSoCheckboxes();
+          this.renderTodos();
+          this.renderAttendance();
+          this.renderPhotos();
+          this.renderAttachments();
+        }
+        if (!document.getElementById('printReportView').classList.contains('hidden')) {
+          this.openPrintReport();
+        }
+      },
+
+      applyLanguage() {
+        const isZh = this.lang === 'zh';
+        const setTxt = (id, key) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = this.t(key);
+        };
+        document.getElementById('btnLangZh').className = 'px-2.5 py-1 rounded-md transition-colors ' + (isZh ? 'bg-white text-slate-900' : 'text-white/80 hover:text-white');
+        document.getElementById('btnLangEn').className = 'px-2.5 py-1 rounded-md transition-colors ' + (!isZh ? 'bg-white text-slate-900' : 'text-white/80 hover:text-white');
+        const pZh = document.getElementById('printLangZh');
+        const pEn = document.getElementById('printLangEn');
+        if (pZh && pEn) {
+          pZh.className = 'px-2.5 py-1 rounded-md ' + (isZh ? 'bg-slate-800 text-white' : 'text-slate-600');
+          pEn.className = 'px-2.5 py-1 rounded-md ' + (!isZh ? 'bg-slate-800 text-white' : 'text-slate-600');
+        }
+
+        setTxt('navTitle', 'navTitle');
+        setTxt('navSubtitle', 'navSubtitle');
+        setTxt('btnExportJson', 'btnExportJson');
+        setTxt('btnImportJsonLabel', 'btnImportJson');
+        setTxt('statTotalMeetingsLbl', 'statMeetings');
+        setTxt('statTotalAttendeesLbl', 'statAttendees');
+        setTxt('statTotalPhotosLbl', 'statPhotos');
+        setTxt('statTotalFilesLbl', 'statFiles');
+        document.getElementById('searchInput').placeholder = this.t('searchPlaceholder');
+        setTxt('btnNewMeeting', 'btnNewMeeting');
+        setTxt('btnBack', 'btnBack');
+        setTxt('editorHeading', 'editorHeading');
+        setTxt('btnPrintReport', 'btnPrintReport');
+        setTxt('btnDeleteMeeting', 'btnDeleteMeeting');
+        setTxt('btnSaveMeeting', 'btnSaveMeeting');
+        setTxt('tabBtnSummary', 'tabSummary');
+        setTxt('tabBtnAttendance', 'tabAttendance');
+        setTxt('tabBtnPhotos', 'tabPhotos');
+        setTxt('tabBtnAttachments', 'tabAttachments');
+        setTxt('lblTitle', 'lblTitle');
+        setTxt('lblDate', 'lblDate');
+        setTxt('lblCategory', 'lblCategory');
+        setTxt('lblTime', 'lblTime');
+        setTxt('lblLocation', 'lblLocation');
+        setTxt('lblHost', 'lblHost');
+        setTxt('lblSoTags', 'lblSoTags');
+        setTxt('lblSummary', 'lblSummary');
+        setTxt('lblDecisions', 'lblDecisions');
+        setTxt('lblTodos', 'lblTodos');
+        setTxt('btnAddTodo', 'btnAddTodo');
+        setTxt('lblGoogleFormUrl', 'lblGoogleFormUrl');
+        setTxt('lblMobileQr', 'lblMobileQr');
+        setTxt('lblGoogleFormHint', 'lblGoogleFormHint');
+        setTxt('lblAttName', 'lblAttName');
+        setTxt('lblAttRole', 'lblAttRole');
+        setTxt('lblAttStatus', 'lblAttStatus');
+        setTxt('btnAddAttendee', 'btnAddAttendee');
+        setTxt('thName', 'thName');
+        setTxt('thRole', 'thRole');
+        setTxt('thStatus', 'thStatus');
+        setTxt('thTime', 'thTime');
+        setTxt('lblPhotoDropTitle', 'lblPhotoDropTitle');
+        setTxt('lblPhotoDropHint', 'lblPhotoDropHint');
+        setTxt('lblFileDropTitle', 'lblFileDropTitle');
+        setTxt('lblFileDropHint', 'lblFileDropHint');
+        setTxt('btnPrintBack', 'btnPrintBack');
+        setTxt('btnDoPrint', 'btnDoPrint');
+        setTxt('qrModalTitle', 'qrModalTitle');
+        setTxt('qrModalSubtitle', 'qrModalSubtitle');
+        setTxt('btnCopyQrUrl', 'btnCopyQrUrl');
+        setTxt('btnOpenGoogleForm', 'btnOpenGoogleForm');
+      },
+
+      // ==================== 儀表板 ====================
+      showDashboard() {
+        document.getElementById('dashboardView').classList.remove('hidden');
+        document.getElementById('editorView').classList.add('hidden');
+        document.getElementById('printReportView').classList.add('hidden');
+        this.renderDashboard();
+      },
+
+      renderDashboard() {
+        const q = (document.getElementById('searchInput').value || '').toLowerCase();
+        const cat = document.getElementById('filterCategory').value;
+
+        let totalAtt = 0, totalPh = 0, totalFiles = 0;
+        this.meetings.forEach(m => {
+          totalAtt += (m.attendees || []).length;
+          totalPh += (m.photos || []).length;
+          totalFiles += (m.attachments || []).length;
+        });
+
+        document.getElementById('statTotalMeetings').textContent = this.meetings.length;
+        document.getElementById('statTotalAttendees').textContent = totalAtt;
+        document.getElementById('statTotalPhotos').textContent = totalPh;
+        document.getElementById('statTotalFiles').textContent = totalFiles;
+
+        const filtered = this.meetings.filter(m => {
+          const matchCat = cat === 'all' || m.category === cat;
+          const text = ((m.title || '') + ' ' + (m.host || '') + ' ' + (m.summary || '')).toLowerCase();
+          return matchCat && text.includes(q);
+        });
+
+        const container = document.getElementById('meetingList');
+        container.innerHTML = filtered.map(m => {
+          const tags = (m.soTags || []).map(tag => `<span class="text-[10px] font-semibold bg-blue-50 text-blue-700 px-2 py-0.5 rounded">${tag}</span>`).join('');
+          return `
+            <div onclick="app.openMeeting('${m.id}')" class="bg-white rounded-xl p-5 shadow-sm border border-slate-200 hover:border-blue-400 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between gap-3">
+              <div>
+                <div class="flex items-center justify-between text-xs text-slate-500 mb-2">
+                  <span>${m.date || ''}</span>
+                  <span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full">${m.category}</span>
+                </div>
+                <h3 class="font-bold text-slate-900 line-clamp-2">${this.escapeHtml(m.title)}</h3>
+                <p class="text-xs text-slate-600 mt-1">${this.escapeHtml(m.host || '')}</p>
+                <div class="flex flex-wrap gap-1 mt-3">${tags}</div>
+              </div>
+              <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <span>👥 ${(m.attendees || []).length}</span>
+                <span>📷 ${(m.photos || []).length}</span>
+                <span>📎 ${(m.attachments || []).length}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      },
+
+      createNewMeeting() {
+        const newM = {
+          id: 'm-' + Date.now(),
+          title: this.lang === 'zh' ? '新會議紀錄' : 'New Lab Meeting',
+          date: new Date().toISOString().slice(0, 10),
+          time: '14:00 - 16:00',
+          location: '',
+          host: '',
+          category: 'weekly',
+          soTags: ['SO1', 'SO2'],
+          summary: '',
+          decisions: '',
+          todos: [],
+          googleFormUrl: this.defaultGoogleFormUrl,
+          attendees: [],
+          photos: [],
+          attachments: []
+        };
+        this.meetings.unshift(newM);
+        this.saveData();
+        this.openMeeting(newM.id);
+      },
+
+      openMeeting(id) {
+        const found = this.meetings.find(m => m.id === id);
+        if (!found) return;
+        this.currentMeetingId = id;
+        this.draftMeeting = JSON.parse(JSON.stringify(found));
+        if (!this.draftMeeting.googleFormUrl) {
+          this.draftMeeting.googleFormUrl = this.defaultGoogleFormUrl;
+        }
+
+        document.getElementById('dashboardView').classList.add('hidden');
+        document.getElementById('printReportView').classList.add('hidden');
+        document.getElementById('editorView').classList.remove('hidden');
+
+        document.getElementById('inputTitle').value = this.draftMeeting.title || '';
+        document.getElementById('inputDate').value = this.draftMeeting.date || '';
+        document.getElementById('inputCategory').value = this.draftMeeting.category || 'weekly';
+        document.getElementById('inputTime').value = this.draftMeeting.time || '';
+        document.getElementById('inputLocation').value = this.draftMeeting.location || '';
+        document.getElementById('inputHost').value = this.draftMeeting.host || '';
+        document.getElementById('inputSummary').value = this.draftMeeting.summary || '';
+        document.getElementById('inputDecisions').value = this.draftMeeting.decisions || '';
+        document.getElementById('inputGoogleFormUrl').value = this.draftMeeting.googleFormUrl;
+
+        this.renderSoCheckboxes();
+        this.renderTodos();
+        this.renderAttendance();
+        this.renderPhotos();
+        this.renderAttachments();
+        this.switchTab('summary');
+      },
+
+      switchTab(tab) {
+        const map = { summary: 'tabSummary', attendance: 'tabAttendance', photos: 'tabPhotos', attachments: 'tabAttachments' };
+        const btns = { summary: 'tabBtnSummary', attendance: 'tabBtnAttendance', photos: 'tabBtnPhotos', attachments: 'tabBtnAttachments' };
+        Object.keys(map).forEach(k => {
+          document.getElementById(map[k]).classList.toggle('hidden', k !== tab);
+          document.getElementById(btns[k]).className = k === tab
+            ? 'px-4 py-2 rounded-lg text-sm font-semibold transition-colors bg-blue-600 text-white'
+            : 'px-4 py-2 rounded-lg text-sm font-semibold transition-colors bg-white text-slate-600 hover:bg-slate-100 border border-slate-200';
+        });
+      },
+
+      saveCurrentMeeting() {
+        if (!this.draftMeeting) return;
+        this.draftMeeting.title = document.getElementById('inputTitle').value.trim();
+        this.draftMeeting.date = document.getElementById('inputDate').value;
+        this.draftMeeting.category = document.getElementById('inputCategory').value;
+        this.draftMeeting.time = document.getElementById('inputTime').value.trim();
+        this.draftMeeting.location = document.getElementById('inputLocation').value.trim();
+        this.draftMeeting.host = document.getElementById('inputHost').value.trim();
+        this.draftMeeting.summary = document.getElementById('inputSummary').value;
+        this.draftMeeting.decisions = document.getElementById('inputDecisions').value;
+        this.syncGoogleFormUrl();
+
+        const idx = this.meetings.findIndex(m => m.id === this.currentMeetingId);
+        if (idx !== -1) this.meetings[idx] = JSON.parse(JSON.stringify(this.draftMeeting));
+        this.saveData();
+        this.showToast(this.t('toastSaved'), 'success');
+      },
+
+      deleteCurrentMeeting() {
+        if (!this.currentMeetingId) return;
+        this.meetings = this.meetings.filter(m => m.id !== this.currentMeetingId);
+        this.saveData();
+        this.showToast(this.t('toastDeleted'), 'success');
+        this.showDashboard();
+      },
+
+      // ==================== IEET & 待辦 ====================
+      renderSoCheckboxes() {
+        const group = document.getElementById('soCheckboxGroup');
+        const tags = this.draftMeeting.soTags || [];
+        group.innerHTML = this.i18n[this.lang].soList.map(item => `
+          <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs">
+            <input type="checkbox" value="${item.id}" ${tags.includes(item.id) ? 'checked' : ''} onchange="app.toggleSoTag('${item.id}')" class="rounded text-blue-600 focus:ring-blue-500" />
+            <span>${item.label}</span>
+          </label>
+        `).join('');
+      },
+
+      toggleSoTag(id) {
+        if (!this.draftMeeting.soTags) this.draftMeeting.soTags = [];
+        const i = this.draftMeeting.soTags.indexOf(id);
+        if (i === -1) this.draftMeeting.soTags.push(id);
+        else this.draftMeeting.soTags.splice(i, 1);
+      },
+
+      addTodo() {
+        const inp = document.getElementById('inputNewTodo');
+        const txt = inp.value.trim();
+        if (!txt) return;
+        if (!this.draftMeeting.todos) this.draftMeeting.todos = [];
+        this.draftMeeting.todos.push({ id: 't-' + Date.now(), text: txt, done: false });
+        inp.value = '';
+        this.renderTodos();
+      },
+
+      toggleTodo(id) {
+        const t = (this.draftMeeting.todos || []).find(x => x.id === id);
+        if (t) t.done = !t.done;
+        this.renderTodos();
+      },
+
+      removeTodo(id) {
+        this.draftMeeting.todos = (this.draftMeeting.todos || []).filter(x => x.id !== id);
+        this.renderTodos();
+      },
+
+      renderTodos() {
+        const list = document.getElementById('todoList');
+        list.innerHTML = (this.draftMeeting.todos || []).map(t => `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg border border-slate-200 bg-slate-50">
+            <label class="flex items-center gap-2 text-sm cursor-pointer flex-1">
+              <input type="checkbox" ${t.done ? 'checked' : ''} onchange="app.toggleTodo('${t.id}')" class="rounded text-blue-600" />
+              <span class="${t.done ? 'line-through text-slate-400' : 'text-slate-800'}">${this.escapeHtml(t.text)}</span>
+            </label>
+            <button onclick="app.removeTodo('${t.id}')" class="text-rose-500 hover:text-rose-700 text-xs font-medium px-2">✕</button>
+          </div>
+        `).join('');
+      },
+
+      // ==================== Google Form QR Code & 簽到 ====================
+      syncGoogleFormUrl() {
+        if (!this.draftMeeting) return;
+        const gfInput = document.getElementById('inputGoogleFormUrl');
+        if (gfInput) this.draftMeeting.googleFormUrl = gfInput.value.trim();
+      },
+
+      addAttendee() {
+        const name = document.getElementById('inputAttName').value.trim();
+        if (!name) {
+          this.showToast(this.t('toastNeedName'), 'error');
+          return;
+        }
+        const role = document.getElementById('inputAttRole').value;
+        const status = document.getElementById('inputAttStatus').value;
+        const now = new Date();
+        const timeStr = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+        if (!this.draftMeeting.attendees) this.draftMeeting.attendees = [];
+        this.draftMeeting.attendees.push({ id: 'a-' + Date.now(), name, role, status, time: timeStr });
+        document.getElementById('inputAttName').value = '';
+        this.renderAttendance();
+      },
+
+      removeAttendee(id) {
+        this.draftMeeting.attendees = (this.draftMeeting.attendees || []).filter(a => a.id !== id);
+        this.renderAttendance();
+      },
+
+      renderAttendance() {
+        const tbody = document.getElementById('attendanceTableBody');
+        const rMap = this.i18n[this.lang].roleMap;
+        const sMap = this.i18n[this.lang].statusMap;
+        tbody.innerHTML = (this.draftMeeting.attendees || []).map((a, idx) => `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 text-slate-500">${idx + 1}</td>
+            <td class="px-4 py-3 font-medium text-slate-900">${this.escapeHtml(a.name)}</td>
+            <td class="px-4 py-3 text-slate-600">${rMap[a.role] || a.role}</td>
+            <td class="px-4 py-3"><span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">${sMap[a.status] || a.status}</span></td>
+            <td class="px-4 py-3 text-slate-500 text-xs">${a.time || ''}</td>
+            <td class="px-4 py-3 text-right">
+              <button onclick="app.removeAttendee('${a.id}')" class="text-rose-500 hover:text-rose-700 text-xs">✕</button>
+            </td>
+          </tr>
+        `).join('');
+      },
+
+      openQrModal() {
+        this.syncGoogleFormUrl();
+        const formUrl = (this.draftMeeting && this.draftMeeting.googleFormUrl) || this.defaultGoogleFormUrl;
+        if (!formUrl) {
+          this.showToast(this.t('toastNeedFormUrl'), 'error');
+          return;
+        }
+        document.getElementById('mobileSignUrlInput').value = formUrl;
+        document.getElementById('btnOpenGoogleForm').href = formUrl;
+        document.getElementById('qrMeetingMeta').textContent = `${this.draftMeeting.title || ''} (${this.draftMeeting.date || ''})`;
+
+        const container = document.getElementById('qrCanvasContainer');
+        container.innerHTML = '';
+        new QRCode(container, { text: formUrl, width: 200, height: 200 });
+        document.getElementById('qrModal').classList.remove('hidden');
+      },
+
+      closeQrModal() {
+        document.getElementById('qrModal').classList.add('hidden');
+      },
+
+      copyQrUrl() {
+        const inp = document.getElementById('mobileSignUrlInput');
+        inp.select();
+        document.execCommand('copy');
+        this.showToast(this.t('toastCopied'), 'success');
+      },
+
+      // ==================== 佐證照片 ====================
+      handlePhotoUpload(event) {
+        const files = Array.from(event.target.files || []);
+        files.forEach(file => {
+          const reader = new FileReader();
+          reader.onload = e => {
+            const img = new Image();
+            img.onload = () => {
+              const canvas = document.createElement('canvas');
+              const maxW = 1000;
+              const scale = img.width > maxW ? maxW / img.width : 1;
+              canvas.width = img.width * scale;
+              canvas.height = img.height * scale;
+              canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+              if (!this.draftMeeting.photos) this.draftMeeting.photos = [];
+              this.draftMeeting.photos.push({ id: 'p-' + Date.now() + Math.random(), name: file.name, dataUrl });
+              this.renderPhotos();
+              this.showToast(this.t('toastPhotoAdded'), 'success');
+            };
+            img.src = e.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+        event.target.value = '';
+      },
+
+      removePhoto(id) {
+        this.draftMeeting.photos = (this.draftMeeting.photos || []).filter(p => p.id !== id);
+        this.renderPhotos();
+      },
+
+      openLightbox(url) {
+        document.getElementById('lightboxImg').src = url;
+        document.getElementById('lightboxModal').classList.remove('hidden');
+      },
+
+      closeLightbox() {
+        document.getElementById('lightboxModal').classList.add('hidden');
+      },
+
+      renderPhotos() {
+        const grid = document.getElementById('photoGrid');
+        grid.innerHTML = (this.draftMeeting.photos || []).map(p => `
+          <div class="border border-slate-200 rounded-xl overflow-hidden bg-slate-50">
+            <img src="${p.dataUrl}" onclick="app.openLightbox('${p.dataUrl}')" class="w-full h-44 object-cover cursor-pointer" />
+            <div class="p-2 flex items-center justify-between text-xs">
+              <span class="truncate text-slate-600">${this.escapeHtml(p.name)}</span>
+              <button onclick="app.removePhoto('${p.id}')" class="text-rose-500 hover:text-rose-700 font-medium px-1.5">✕</button>
+            </div>
+          </div>
+        `).join('');
+      },
+
+      // ==================== 附件管理 ====================
+      handleAttachmentUpload(event) {
+        const files = Array.from(event.target.files || []);
+        files.forEach(file => {
+          if (file.size > 1.5 * 1024 * 1024) {
+            this.showToast(this.t('toastFileTooLarge'), 'error');
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = e => {
+            if (!this.draftMeeting.attachments) this.draftMeeting.attachments = [];
+            this.draftMeeting.attachments.push({
+              id: 'f-' + Date.now() + Math.random(),
+              name: file.name,
+              size: (file.size / 1024).toFixed(1) + ' KB',
+              dataUrl: e.target.result
+            });
+            this.renderAttachments();
+            this.showToast(this.t('toastFileAdded'), 'success');
+          };
+          reader.readAsDataURL(file);
+        });
+        event.target.value = '';
+      },
+
+      removeAttachment(id) {
+        this.draftMeeting.attachments = (this.draftMeeting.attachments || []).filter(f => f.id !== id);
+        this.renderAttachments();
+      },
+
+      renderAttachments() {
+        const list = document.getElementById('attachmentList');
+        list.innerHTML = (this.draftMeeting.attachments || []).map(f => `
+          <div class="flex items-center justify-between gap-3 p-3 rounded-lg border border-slate-200 bg-slate-50 text-sm">
+            <div class="truncate">
+              <span class="mr-2">📄</span>
+              <span class="font-medium text-slate-800">${this.escapeHtml(f.name)}</span>
+              <span class="text-xs text-slate-500 ml-2">(${f.size})</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <a href="${f.dataUrl}" download="${this.escapeHtml(f.name)}" class="text-blue-600 hover:underline text-xs font-medium">Download</a>
+              <button onclick="app.removeAttachment('${f.id}')" class="text-rose-500 hover:text-rose-700 text-xs">✕</button>
+            </div>
+          </div>
+        `).join('');
+      },
+
+      // ==================== A4 列印報表 ====================
+      openPrintReport() {
+        this.saveCurrentMeeting();
+        const m = this.draftMeeting;
+        const rMap = this.i18n[this.lang].roleMap;
+        const sMap = this.i18n[this.lang].statusMap;
+
+        const html = `
+          <div class="space-y-6 text-slate-900">
+            <div class="text-center border-b-2 border-slate-900 pb-4">
+              <h1 class="text-xl font-bold">${this.t('reportTitle')}</h1>
+              <p class="text-sm font-semibold mt-1">${this.escapeHtml(m.title)}</p>
+            </div>
+            <div class="grid grid-cols-2 gap-3 text-sm bg-slate-50 p-4 rounded-lg border border-slate-200">
+              <div><strong>${this.t('lblDate')}：</strong>${m.date || ''}</div>
+              <div><strong>${this.t('lblTime')}：</strong>${this.escapeHtml(m.time || '')}</div>
+              <div><strong>${this.t('lblLocation')}：</strong>${this.escapeHtml(m.location || '')}</div>
+              <div><strong>${this.t('lblHost')}：</strong>${this.escapeHtml(m.host || '')}</div>
+              <div class="col-span-2"><strong>IEET SO：</strong>${(m.soTags || []).join(', ')}</div>
+              <div class="col-span-2 text-xs text-slate-600 break-all"><strong>Google Form：</strong>${this.escapeHtml(m.googleFormUrl || '')}</div>
+            </div>
+            <div class="page-break-inside-avoid">
+              <h2 class="font-bold text-sm border-b border-slate-300 pb-1 mb-2">${this.t('lblSummary')}</h2>
+              <p class="text-sm whitespace-pre-line">${this.escapeHtml(m.summary || '')}</p>
+            </div>
+            <div class="page-break-inside-avoid">
+              <h2 class="font-bold text-sm border-b border-slate-300 pb-1 mb-2">${this.t('lblDecisions')}</h2>
+              <p class="text-sm whitespace-pre-line">${this.escapeHtml(m.decisions || '')}</p>
+            </div>
+            <div class="page-break-inside-avoid">
+              <h2 class="font-bold text-sm border-b border-slate-300 pb-1 mb-2">${this.t('tabAttendance')}</h2>
+              <table class="w-full text-xs border-collapse border border-slate-300">
+                <thead class="bg-slate-100">
+                  <tr>
+                    <th class="border border-slate-300 px-2 py-1.5 text-left">#</th>
+                    <th class="border border-slate-300 px-2 py-1.5 text-left">${this.t('thName')}</th>
+                    <th class="border border-slate-300 px-2 py-1.5 text-left">${this.t('thRole')}</th>
+                    <th class="border border-slate-300 px-2 py-1.5 text-left">${this.t('thStatus')}</th>
+                    <th class="border border-slate-300 px-2 py-1.5 text-left">${this.t('thTime')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${(m.attendees || []).map((a, i) => `
+                    <tr>
+                      <td class="border border-slate-300 px-2 py-1.5">${i + 1}</td>
+                      <td class="border border-slate-300 px-2 py-1.5">${this.escapeHtml(a.name)}</td>
+                      <td class="border border-slate-300 px-2 py-1.5">${rMap[a.role] || a.role}</td>
+                      <td class="border border-slate-300 px-2 py-1.5">${sMap[a.status] || a.status}</td>
+                      <td class="border border-slate-300 px-2 py-1.5">${a.time || ''}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+            ${(m.photos || []).length ? `
+              <div class="page-break-inside-avoid">
+                <h2 class="font-bold text-sm border-b border-slate-300 pb-1 mb-2">${this.t('reportPhotos')}</h2>
+                <div class="grid grid-cols-2 gap-3">
+                  ${m.photos.map(p => `<img src="${p.dataUrl}" class="w-full h-48 object-cover rounded border border-slate-200" />`).join('')}
+                </div>
+              </div>
+            ` : ''}
+            ${(m.attachments || []).length ? `
+              <div class="page-break-inside-avoid">
+                <h2 class="font-bold text-sm border-b border-slate-300 pb-1 mb-2">${this.t('reportAttachments')}</h2>
+                <ul class="list-disc pl-5 text-xs space-y-1">
+                  ${m.attachments.map(f => `<li>${this.escapeHtml(f.name)} (${f.size})</li>`).join('')}
+                </ul>
+              </div>
+            ` : ''}
+          </div>
+        `;
+        document.getElementById('printReportContent').innerHTML = html;
+        document.getElementById('editorView').classList.add('hidden');
+        document.getElementById('printReportView').classList.remove('hidden');
+      },
+
+      closePrintReport() {
+        document.getElementById('printReportView').classList.add('hidden');
+        document.getElementById('editorView').classList.remove('hidden');
+      },
+
+      // ==================== JSON 備份與還原 ====================
+      exportJson() {
+        const blob = new Blob([JSON.stringify(this.meetings, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `lab_meeting_ieet_backup_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+      },
+
+      importJson(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = e => {
+          try {
+            const parsed = JSON.parse(e.target.result);
+            if (!Array.isArray(parsed)) throw new Error('Invalid');
+            this.meetings = parsed;
+            this.saveData();
+            this.renderDashboard();
+            this.showToast(this.t('toastImported'), 'success');
+          } catch (err) {
+            this.showToast(this.t('toastImportErr'), 'error');
+          }
+        };
+        reader.readAsText(file);
+        event.target.value = '';
+      },
+
+      showToast(msg, type = 'success') {
+        const container = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        el.className = `toast-enter px-4 py-2.5 rounded-lg shadow-lg text-sm font-medium text-white ${type === 'error' ? 'bg-rose-600' : 'bg-slate-900'}`;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => el.remove(), 2600);
+      },
+
+      escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+      }
+    };
+
+    window.addEventListener('DOMContentLoaded', () => app.init());
+  </script>
+</body>
+</html>
