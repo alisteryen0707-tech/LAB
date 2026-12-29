@@ -176,7 +176,10 @@
           <button onclick="app.showDashboard()" id="btnBack" class="text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors">
             ← 返回列表
           </button>
-          <h2 id="editorHeading" class="text-base sm:text-lg font-bold text-slate-900">編輯會議紀錄</h2>
+          <div>
+            <h2 id="editorHeading" class="text-base sm:text-lg font-bold text-slate-900 leading-tight">編輯會議紀錄</h2>
+            <span id="autoSaveStatus" class="text-[11px] font-medium text-emerald-600"></span>
+          </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="app.openPrintReport()" id="btnPrintReport" class="bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-lg transition-colors">
@@ -421,6 +424,7 @@
       meetings: [],
       currentMeetingId: null,
       draftMeeting: null,
+      autoSaveTimer: null,
       defaultGoogleFormUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSfBikvOGKnB6QSglLP2mI44vZSpPqgTg9NN7u9GgiVk52jv3w/viewform',
       defaultSheetApiUrl: 'https://script.google.com/macros/s/AKfycbwL1EgYV_JsU-lamvuYjMMYx6hU6jqD_silBhmp541x4nJB7cOAvgICi9Ggiv4l7z7ZlA/exec',
 
@@ -500,6 +504,8 @@
           toastFileTooLarge: '檔案超過 1.5 MB 上限',
           toastImported: '已成功還原 JSON 備份',
           toastImportErr: 'JSON 檔案格式錯誤',
+          autoSaveSaving: '自動儲存中...',
+          autoSaveSaved: '已自動儲存 {t}',
           roleMap: { master: '碩士生', phd: '博士生', undergrad: '專題生', professor: '教授', ra: '研究助理' },
           statusMap: { present: '出席', late: '遲到', excused: '請假' },
           soList: [
@@ -591,6 +597,8 @@
           toastFileTooLarge: 'File exceeds 1.5 MB limit',
           toastImported: 'JSON backup restored',
           toastImportErr: 'Invalid JSON file',
+          autoSaveSaving: 'Saving...',
+          autoSaveSaved: 'Auto-saved at {t}',
           roleMap: { master: 'Master Student', phd: 'Ph.D. Student', undergrad: 'Undergraduate', professor: 'Professor', ra: 'Research Assistant' },
           statusMap: { present: 'Present', late: 'Late', excused: 'Excused' },
           soList: [
@@ -619,7 +627,35 @@
         if (fSelect) fSelect.value = this.festivalMode;
         this.applyFestivalTheme();
         this.applyLanguage();
+        this.bindAutoSave();
         this.showDashboard();
+      },
+
+      bindAutoSave() {
+        const ids = [
+          'inputTitle', 'inputDate', 'inputCategory', 'inputTime',
+          'inputLocation', 'inputHost', 'inputSummary', 'inputDecisions',
+          'inputGoogleFormUrl'
+        ];
+        ids.forEach(id => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          const evt = el.tagName === 'SELECT' || el.type === 'date' ? 'change' : 'input';
+          el.addEventListener(evt, () => this.triggerAutoSave());
+        });
+      },
+
+      triggerAutoSave() {
+        if (!this.draftMeeting || !this.currentMeetingId) return;
+        const statusEl = document.getElementById('autoSaveStatus');
+        if (statusEl) {
+          statusEl.textContent = this.t('autoSaveSaving');
+          statusEl.className = 'text-[11px] font-medium text-amber-600';
+        }
+        clearTimeout(this.autoSaveTimer);
+        this.autoSaveTimer = setTimeout(() => {
+          this.saveCurrentMeeting(true);
+        }, 800);
       },
 
       loadData() {
@@ -942,6 +978,8 @@
         document.getElementById('inputGoogleFormUrl').value = this.draftMeeting.googleFormUrl;
         const apiInp = document.getElementById('inputSheetApiUrl');
         if (apiInp) apiInp.value = localStorage.getItem('lab_ieet_sheet_api_url') || this.defaultSheetApiUrl;
+        const statusEl = document.getElementById('autoSaveStatus');
+        if (statusEl) statusEl.textContent = '';
 
         this.renderSoCheckboxes();
         this.renderTodos();
@@ -962,7 +1000,7 @@
         });
       },
 
-      saveCurrentMeeting() {
+      saveCurrentMeeting(silent = false) {
         if (!this.draftMeeting) return;
         this.draftMeeting.title = document.getElementById('inputTitle').value.trim();
         this.draftMeeting.date = document.getElementById('inputDate').value;
@@ -977,7 +1015,15 @@
         const idx = this.meetings.findIndex(m => m.id === this.currentMeetingId);
         if (idx !== -1) this.meetings[idx] = JSON.parse(JSON.stringify(this.draftMeeting));
         this.saveData();
-        this.showToast(this.t('toastSaved'), 'success');
+
+        const now = new Date();
+        const tStr = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ':' + String(now.getSeconds()).padStart(2, '0');
+        const statusEl = document.getElementById('autoSaveStatus');
+        if (statusEl) {
+          statusEl.textContent = this.t('autoSaveSaved').replace('{t}', tStr);
+          statusEl.className = 'text-[11px] font-medium text-emerald-600';
+        }
+        if (!silent) this.showToast(this.t('toastSaved'), 'success');
       },
 
       deleteCurrentMeeting() {
@@ -1005,6 +1051,7 @@
         const i = this.draftMeeting.soTags.indexOf(id);
         if (i === -1) this.draftMeeting.soTags.push(id);
         else this.draftMeeting.soTags.splice(i, 1);
+        this.triggerAutoSave();
       },
 
       addTodo() {
@@ -1015,17 +1062,20 @@
         this.draftMeeting.todos.push({ id: 't-' + Date.now(), text: txt, done: false });
         inp.value = '';
         this.renderTodos();
+        this.triggerAutoSave();
       },
 
       toggleTodo(id) {
         const t = (this.draftMeeting.todos || []).find(x => x.id === id);
         if (t) t.done = !t.done;
         this.renderTodos();
+        this.triggerAutoSave();
       },
 
       removeTodo(id) {
         this.draftMeeting.todos = (this.draftMeeting.todos || []).filter(x => x.id !== id);
         this.renderTodos();
+        this.triggerAutoSave();
       },
 
       renderTodos() {
@@ -1133,11 +1183,13 @@
         this.draftMeeting.attendees.push({ id: 'a-' + Date.now(), name, role, status, time: timeStr });
         document.getElementById('inputAttName').value = '';
         this.renderAttendance();
+        this.triggerAutoSave();
       },
 
       removeAttendee(id) {
         this.draftMeeting.attendees = (this.draftMeeting.attendees || []).filter(a => a.id !== id);
         this.renderAttendance();
+        this.triggerAutoSave();
       },
 
       renderAttendance() {
@@ -1204,6 +1256,7 @@
               if (!this.draftMeeting.photos) this.draftMeeting.photos = [];
               this.draftMeeting.photos.push({ id: 'p-' + Date.now() + Math.random(), name: file.name, dataUrl });
               this.renderPhotos();
+              this.triggerAutoSave();
               this.showToast(this.t('toastPhotoAdded'), 'success');
             };
             img.src = e.target.result;
@@ -1216,6 +1269,7 @@
       removePhoto(id) {
         this.draftMeeting.photos = (this.draftMeeting.photos || []).filter(p => p.id !== id);
         this.renderPhotos();
+        this.triggerAutoSave();
       },
 
       openLightbox(url) {
@@ -1258,6 +1312,7 @@
               dataUrl: e.target.result
             });
             this.renderAttachments();
+            this.triggerAutoSave();
             this.showToast(this.t('toastFileAdded'), 'success');
           };
           reader.readAsDataURL(file);
@@ -1268,6 +1323,7 @@
       removeAttachment(id) {
         this.draftMeeting.attachments = (this.draftMeeting.attachments || []).filter(f => f.id !== id);
         this.renderAttachments();
+        this.triggerAutoSave();
       },
 
       renderAttachments() {
