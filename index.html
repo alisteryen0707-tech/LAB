@@ -76,19 +76,19 @@
   <div id="festivalLayer" class="no-print"></div>
 
   <!-- 頂部導覽列 -->
-  <header id="appHeader" class="bg-slate-900 text-white shadow-md sticky top-0 z-30 no-print transition-colors duration-300">
+  <header id="appHeader" class="bg-slate-900/95 backdrop-blur-md text-white shadow-lg sticky top-0 z-30 no-print transition-all duration-500 border-b border-white/10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3 cursor-pointer" onclick="app.showDashboard()">
-        <div class="w-9 h-9 rounded-lg bg-white/15 flex items-center justify-center text-lg">🎓</div>
+      <div class="flex items-center gap-3 cursor-pointer group" onclick="app.showDashboard()">
+        <div class="w-10 h-10 rounded-xl bg-white/15 group-hover:bg-white/25 transition-colors flex items-center justify-center text-lg shadow-inner ring-1 ring-white/20">🎓</div>
         <div>
-          <h1 id="navTitle" class="text-sm sm:text-base font-bold leading-tight">實驗室會議紀錄與簽到系統</h1>
-          <p id="navSubtitle" class="text-[11px] text-white/80">IEET 工程認證查核專用</p>
+          <h1 id="navTitle" class="text-sm sm:text-base font-bold leading-tight tracking-tight">實驗室會議紀錄與簽到系統</h1>
+          <p id="navSubtitle" class="text-[11px] text-white/75">IEET 工程認證查核專用</p>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
         <!-- 節日主題切換 -->
-        <select id="festivalSelect" onchange="app.changeFestival(this.value)" class="bg-white/15 hover:bg-white/25 text-white text-xs rounded-lg px-2.5 py-1.5 border border-white/20 focus:outline-none cursor-pointer">
+        <select id="festivalSelect" onchange="app.changeFestival(this.value)" class="bg-white/15 hover:bg-white/25 text-white text-xs rounded-lg px-2.5 py-1.5 border border-white/20 focus:outline-none cursor-pointer transition-colors">
           <option value="auto" class="text-slate-900">🎉 自動節日</option>
           <option value="none" class="text-slate-900">🎓 標準學術風</option>
           <option value="christmas" class="text-slate-900">🎄 聖誕節</option>
@@ -129,29 +129,41 @@
     <section id="dashboardView" class="space-y-6">
       <!-- 統計卡片 -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
-          <p id="statTotalMeetingsLbl" class="text-xs font-medium text-slate-500">累計會議場次</p>
-          <p id="statTotalMeetings" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+        <div class="bg-white rounded-2xl p-5 shadow-sm hover:shadow-md border border-slate-200/80 transition-all duration-200 flex items-center justify-between">
+          <div>
+            <p id="statTotalMeetingsLbl" class="text-xs font-medium text-slate-500">累計會議場次</p>
+            <p id="statTotalMeetings" class="text-3xl font-bold text-slate-900 mt-1 tracking-tight">0</p>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center text-xl shrink-0">📋</div>
         </div>
-        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
-          <p id="statTotalAttendeesLbl" class="text-xs font-medium text-slate-500">累計簽到人次</p>
-          <p id="statTotalAttendees" class="text-2xl font-bold text-blue-600 mt-1">0</p>
+        <div class="bg-white rounded-2xl p-5 shadow-sm hover:shadow-md border border-slate-200/80 transition-all duration-200 flex items-center justify-between">
+          <div>
+            <p id="statTotalAttendeesLbl" class="text-xs font-medium text-slate-500">累計簽到人次</p>
+            <p id="statTotalAttendees" class="text-3xl font-bold text-blue-600 mt-1 tracking-tight">0</p>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl shrink-0">👥</div>
         </div>
-        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
-          <p id="statTotalPhotosLbl" class="text-xs font-medium text-slate-500">佐證照片數量</p>
-          <p id="statTotalPhotos" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+        <div class="bg-white rounded-2xl p-5 shadow-sm hover:shadow-md border border-slate-200/80 transition-all duration-200 flex items-center justify-between">
+          <div>
+            <p id="statTotalPhotosLbl" class="text-xs font-medium text-slate-500">佐證照片數量</p>
+            <p id="statTotalPhotos" class="text-3xl font-bold text-emerald-600 mt-1 tracking-tight">0</p>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl shrink-0">📷</div>
         </div>
-        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
-          <p id="statTotalFilesLbl" class="text-xs font-medium text-slate-500">上傳附件總數</p>
-          <p id="statTotalFiles" class="text-2xl font-bold text-amber-600 mt-1">0</p>
+        <div class="bg-white rounded-2xl p-5 shadow-sm hover:shadow-md border border-slate-200/80 transition-all duration-200 flex items-center justify-between">
+          <div>
+            <p id="statTotalFilesLbl" class="text-xs font-medium text-slate-500">上傳附件總數</p>
+            <p id="statTotalFiles" class="text-3xl font-bold text-amber-600 mt-1 tracking-tight">0</p>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl shrink-0">📎</div>
         </div>
       </div>
 
       <!-- 搜尋與操作列 -->
-      <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+      <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80">
         <div class="flex-1 flex flex-col sm:flex-row gap-2">
-          <input id="searchInput" type="text" oninput="app.renderDashboard()" placeholder="搜尋會議標題、主持人、摘要..." class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <select id="filterCategory" onchange="app.renderDashboard()" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <input id="searchInput" type="text" oninput="app.renderDashboard()" placeholder="搜尋會議標題、主持人、摘要..." class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-shadow" />
+          <select id="filterCategory" onchange="app.renderDashboard()" class="rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
             <option value="all">全部分類</option>
             <option value="weekly">例行進度會議</option>
             <option value="thesis">論文與專題討論</option>
@@ -159,7 +171,7 @@
             <option value="other">其他</option>
           </select>
         </div>
-        <button onclick="app.createNewMeeting()" id="btnNewMeeting" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-lg shadow-sm transition-colors whitespace-nowrap">
+        <button onclick="app.createNewMeeting()" id="btnNewMeeting" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-xl shadow-sm transition-colors whitespace-nowrap">
           + 新增會議紀錄
         </button>
       </div>
@@ -195,11 +207,11 @@
       </div>
 
       <!-- 分頁切換 -->
-      <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-2">
-        <button onclick="app.switchTab('summary')" id="tabBtnSummary" class="px-4 py-2 rounded-lg text-sm font-semibold transition-colors bg-blue-600 text-white">會議摘要與 IEET</button>
-        <button onclick="app.switchTab('attendance')" id="tabBtnAttendance" class="px-4 py-2 rounded-lg text-sm font-semibold transition-colors bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">與會簽到表</button>
-        <button onclick="app.switchTab('photos')" id="tabBtnPhotos" class="px-4 py-2 rounded-lg text-sm font-semibold transition-colors bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">佐證照片</button>
-        <button onclick="app.switchTab('attachments')" id="tabBtnAttachments" class="px-4 py-2 rounded-lg text-sm font-semibold transition-colors bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">附件管理</button>
+      <div class="inline-flex flex-wrap gap-1 p-1.5 bg-slate-200/70 rounded-xl border border-slate-200/80">
+        <button onclick="app.switchTab('summary')" id="tabBtnSummary" class="px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-slate-900 shadow-sm">會議摘要與 IEET</button>
+        <button onclick="app.switchTab('attendance')" id="tabBtnAttendance" class="px-4 py-2 rounded-lg text-sm font-medium transition-all text-slate-600 hover:text-slate-900">與會簽到表</button>
+        <button onclick="app.switchTab('photos')" id="tabBtnPhotos" class="px-4 py-2 rounded-lg text-sm font-medium transition-all text-slate-600 hover:text-slate-900">佐證照片</button>
+        <button onclick="app.switchTab('attachments')" id="tabBtnAttachments" class="px-4 py-2 rounded-lg text-sm font-medium transition-all text-slate-600 hover:text-slate-900">附件管理</button>
       </div>
 
       <!-- 分頁 1：會議摘要與 IEET -->
@@ -751,20 +763,20 @@
         layer.innerHTML = '';
 
         const themes = {
-          none: { bg: '#0f172a', zh: '', en: '', icons: [] },
-          christmas: { bg: '#14532d', zh: '🎄 聖誕快樂！祝實驗室全體成員研究順利、平安喜樂', en: '🎄 Merry Christmas! Wishing everyone smooth research and joy.', icons: ['❄️', '❅', '🎄', '✨'] },
-          newyear: { bg: '#1e1b4b', zh: '🎆 新年快樂！迎接全新的一年與研究突破', en: '🎆 Happy New Year! Cheers to new breakthroughs.', icons: ['✨', '🎆', '🎉'] },
-          cny: { bg: '#7f1d1d', zh: '🧧 新春恭喜！祝實驗室論文篇篇中、計畫順利通過', en: '🧧 Happy Lunar New Year! Wishing great success in research.', icons: ['🧧', '🏮', '✨'] },
-          lantern: { bg: '#9a3412', zh: '🏮 元宵節快樂！花好月圓，靈感不斷', en: '🏮 Happy Lantern Festival!', icons: ['🏮', '✨'] },
-          dragonboat: { bg: '#065f46', zh: '🐉 端午安康！研究順心、活力滿滿', en: '🐉 Happy Dragon Boat Festival!', icons: ['🐉', '🍃'] },
-          qixi: { bg: '#831843', zh: '💕 七夕佳節愉快！願大家科研與生活皆美滿', en: '💕 Happy Qixi Festival!', icons: ['💕', '✨'] },
-          moon: { bg: '#1e3a8a', zh: '🥮 中秋節快樂！月圓人團圓，實驗數據都漂亮', en: '🥮 Happy Mid-Autumn Festival!', icons: ['🌕', '✨', '🥮'] },
-          national: { bg: '#1d4ed8', zh: '🇹🇼 雙十國慶快樂！', en: '🇹🇼 Happy National Day!', icons: ['✨', '🎉'] },
-          halloween: { bg: '#4c1d95', zh: '🎃 萬聖節快樂！不給糖就給好數據', en: '🎃 Happy Halloween! Trick or Treat!', icons: ['🎃', '🦇', '✨'] }
+          none: { bg: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)', zh: '', en: '', icons: [] },
+          christmas: { bg: 'linear-gradient(135deg, #14532d 0%, #166534 100%)', zh: '🎄 聖誕快樂！祝實驗室全體成員研究順利、平安喜樂', en: '🎄 Merry Christmas! Wishing everyone smooth research and joy.', icons: ['❄️', '❅', '🎄', '✨'] },
+          newyear: { bg: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)', zh: '🎆 新年快樂！迎接全新的一年與研究突破', en: '🎆 Happy New Year! Cheers to new breakthroughs.', icons: ['✨', '🎆', '🎉'] },
+          cny: { bg: 'linear-gradient(135deg, #7f1d1d 0%, #991b1b 100%)', zh: '🧧 新春恭喜！祝實驗室論文篇篇中、計畫順利通過', en: '🧧 Happy Lunar New Year! Wishing great success in research.', icons: ['🧧', '🏮', '✨'] },
+          lantern: { bg: 'linear-gradient(135deg, #9a3412 0%, #c2410c 100%)', zh: '🏮 元宵節快樂！花好月圓，靈感不斷', en: '🏮 Happy Lantern Festival!', icons: ['🏮', '✨'] },
+          dragonboat: { bg: 'linear-gradient(135deg, #065f46 0%, #047857 100%)', zh: '🐉 端午安康！研究順心、活力滿滿', en: '🐉 Happy Dragon Boat Festival!', icons: ['🐉', '🍃'] },
+          qixi: { bg: 'linear-gradient(135deg, #831843 0%, #9d174d 100%)', zh: '💕 七夕佳節愉快！願大家科研與生活皆美滿', en: '💕 Happy Qixi Festival!', icons: ['💕', '✨'] },
+          moon: { bg: 'linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 100%)', zh: '🥮 中秋節快樂！月圓人團圓，實驗數據都漂亮', en: '🥮 Happy Mid-Autumn Festival!', icons: ['🌕', '✨', '🥮'] },
+          national: { bg: 'linear-gradient(135deg, #1e40af 0%, #2563eb 100%)', zh: '🇹🇼 雙十國慶快樂！', en: '🇹🇼 Happy National Day!', icons: ['✨', '🎉'] },
+          halloween: { bg: 'linear-gradient(135deg, #4c1d95 0%, #5b21b6 100%)', zh: '🎃 萬聖節快樂！不給糖就給好數據', en: '🎃 Happy Halloween! Trick or Treat!', icons: ['🎃', '🦇', '✨'] }
         };
 
         const th = themes[active] || themes.none;
-        header.style.backgroundColor = th.bg;
+        header.style.background = th.bg;
 
         if (th.zh) {
           banner.classList.remove('hidden');
@@ -829,7 +841,8 @@
         setTxt('statTotalAttendeesLbl', 'statAttendees');
         setTxt('statTotalPhotosLbl', 'statPhotos');
         setTxt('statTotalFilesLbl', 'statFiles');
-        document.getElementById('searchInput').placeholder = this.t('searchPlaceholder');
+        const searchEl = document.getElementById('searchInput');
+        if (searchEl) searchEl.placeholder = this.t('searchPlaceholder');
         setTxt('btnNewMeeting', 'btnNewMeeting');
         setTxt('btnBack', 'btnBack');
         setTxt('editorHeading', 'editorHeading');
@@ -908,20 +921,24 @@
         });
 
         const container = document.getElementById('meetingList');
+        if (filtered.length === 0) {
+          container.innerHTML = `<div class="col-span-full bg-white rounded-2xl border-2 border-dashed border-slate-200 p-10 text-center text-slate-500 text-sm">找不到符合條件的會議紀錄，試著調整搜尋條件或點選「+ 新增會議紀錄」。</div>`;
+          return;
+        }
         container.innerHTML = filtered.map(m => {
-          const tags = (m.soTags || []).map(tag => `<span class="text-[10px] font-semibold bg-blue-50 text-blue-700 px-2 py-0.5 rounded">${tag}</span>`).join('');
+          const tags = (m.soTags || []).map(tag => `<span class="text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200/70 px-2 py-0.5 rounded-md">${tag}</span>`).join('');
           return `
-            <div onclick="app.openMeeting('${m.id}')" class="bg-white rounded-xl p-5 shadow-sm border border-slate-200 hover:border-blue-400 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between gap-3">
+            <div onclick="app.openMeeting('${m.id}')" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:border-blue-400 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer flex flex-col justify-between gap-3 group">
               <div>
-                <div class="flex items-center justify-between text-xs text-slate-500 mb-2">
-                  <span>${m.date || ''}</span>
-                  <span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full">${m.category}</span>
+                <div class="flex items-center justify-between text-xs text-slate-500 mb-2.5">
+                  <span class="font-medium">${m.date || ''}</span>
+                  <span class="bg-slate-100 text-slate-700 font-medium px-2.5 py-0.5 rounded-full">${m.category}</span>
                 </div>
-                <h3 class="font-bold text-slate-900 line-clamp-2">${this.escapeHtml(m.title)}</h3>
+                <h3 class="font-bold text-slate-900 group-hover:text-blue-700 transition-colors line-clamp-2">${this.escapeHtml(m.title)}</h3>
                 <p class="text-xs text-slate-600 mt-1">${this.escapeHtml(m.host || '')}</p>
-                <div class="flex flex-wrap gap-1 mt-3">${tags}</div>
+                <div class="flex flex-wrap gap-1.5 mt-3">${tags}</div>
               </div>
-              <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+              <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-medium">
                 <span>👥 ${(m.attendees || []).length}</span>
                 <span>📷 ${(m.photos || []).length}</span>
                 <span>📎 ${(m.attachments || []).length}</span>
@@ -995,8 +1012,8 @@
         Object.keys(map).forEach(k => {
           document.getElementById(map[k]).classList.toggle('hidden', k !== tab);
           document.getElementById(btns[k]).className = k === tab
-            ? 'px-4 py-2 rounded-lg text-sm font-semibold transition-colors bg-blue-600 text-white'
-            : 'px-4 py-2 rounded-lg text-sm font-semibold transition-colors bg-white text-slate-600 hover:bg-slate-100 border border-slate-200';
+            ? 'px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-slate-900 shadow-sm'
+            : 'px-4 py-2 rounded-lg text-sm font-medium transition-all text-slate-600 hover:text-slate-900';
         });
       },
 
@@ -1080,8 +1097,13 @@
 
       renderTodos() {
         const list = document.getElementById('todoList');
-        list.innerHTML = (this.draftMeeting.todos || []).map(t => `
-          <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg border border-slate-200 bg-slate-50">
+        const todos = this.draftMeeting.todos || [];
+        if (todos.length === 0) {
+          list.innerHTML = `<div class="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-4 text-center text-xs text-slate-500">目前尚無待辦事項</div>`;
+          return;
+        }
+        list.innerHTML = todos.map(t => `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50/80 hover:bg-slate-50 transition-colors">
             <label class="flex items-center gap-2 text-sm cursor-pointer flex-1">
               <input type="checkbox" ${t.done ? 'checked' : ''} onchange="app.toggleTodo('${t.id}')" class="rounded text-blue-600" />
               <span class="${t.done ? 'line-through text-slate-400' : 'text-slate-800'}">${this.escapeHtml(t.text)}</span>
@@ -1196,18 +1218,31 @@
         const tbody = document.getElementById('attendanceTableBody');
         const rMap = this.i18n[this.lang].roleMap;
         const sMap = this.i18n[this.lang].statusMap;
-        tbody.innerHTML = (this.draftMeeting.attendees || []).map((a, idx) => `
-          <tr class="hover:bg-slate-50">
+        const attendees = this.draftMeeting.attendees || [];
+        if (attendees.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-xs text-slate-500">尚未有人簽到，請點選上方「產生 Google Form QR Code」或「一鍵同步今日簽到」</td></tr>`;
+          return;
+        }
+        const statusBadge = (st) => {
+          if (st === 'late') return { bg: 'bg-amber-50 text-amber-700 border-amber-200/70', dot: 'bg-amber-500' };
+          if (st === 'excused') return { bg: 'bg-slate-100 text-slate-600 border-slate-200', dot: 'bg-slate-400' };
+          return { bg: 'bg-emerald-50 text-emerald-700 border-emerald-200/70', dot: 'bg-emerald-500' };
+        };
+        tbody.innerHTML = attendees.map((a, idx) => {
+          const sb = statusBadge(a.status);
+          return `
+          <tr class="hover:bg-slate-50/80 transition-colors">
             <td class="px-4 py-3 text-slate-500">${idx + 1}</td>
             <td class="px-4 py-3 font-medium text-slate-900">${this.escapeHtml(a.name)}</td>
             <td class="px-4 py-3 text-slate-600">${rMap[a.role] || a.role}</td>
-            <td class="px-4 py-3"><span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">${sMap[a.status] || a.status}</span></td>
+            <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full border ${sb.bg}"><span class="w-1.5 h-1.5 rounded-full ${sb.dot}"></span>${sMap[a.status] || a.status}</span></td>
             <td class="px-4 py-3 text-slate-500 text-xs">${a.time || ''}</td>
             <td class="px-4 py-3 text-right">
               <button onclick="app.removeAttendee('${a.id}')" class="text-rose-500 hover:text-rose-700 text-xs">✕</button>
             </td>
           </tr>
-        `).join('');
+        `;
+        }).join('');
       },
 
       openQrModal() {
@@ -1283,8 +1318,13 @@
 
       renderPhotos() {
         const grid = document.getElementById('photoGrid');
-        grid.innerHTML = (this.draftMeeting.photos || []).map(p => `
-          <div class="border border-slate-200 rounded-xl overflow-hidden bg-slate-50">
+        const photos = this.draftMeeting.photos || [];
+        if (photos.length === 0) {
+          grid.innerHTML = `<div class="col-span-full rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-6 text-center text-xs text-slate-500">尚未上傳會議佐證照片</div>`;
+          return;
+        }
+        grid.innerHTML = photos.map(p => `
+          <div class="border border-slate-200 rounded-xl overflow-hidden bg-slate-50 shadow-sm hover:shadow-md transition-shadow">
             <img src="${p.dataUrl}" onclick="app.openLightbox('${p.dataUrl}')" class="w-full h-44 object-cover cursor-pointer" />
             <div class="p-2 flex items-center justify-between text-xs">
               <span class="truncate text-slate-600">${this.escapeHtml(p.name)}</span>
@@ -1328,8 +1368,13 @@
 
       renderAttachments() {
         const list = document.getElementById('attachmentList');
-        list.innerHTML = (this.draftMeeting.attachments || []).map(f => `
-          <div class="flex items-center justify-between gap-3 p-3 rounded-lg border border-slate-200 bg-slate-50 text-sm">
+        const files = this.draftMeeting.attachments || [];
+        if (files.length === 0) {
+          list.innerHTML = `<div class="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-6 text-center text-xs text-slate-500">尚未上傳任何會議簡報或附件</div>`;
+          return;
+        }
+        list.innerHTML = files.map(f => `
+          <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/80 hover:bg-slate-50 transition-colors text-sm">
             <div class="truncate">
               <span class="mr-2">📄</span>
               <span class="font-medium text-slate-800">${this.escapeHtml(f.name)}</span>
